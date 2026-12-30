@@ -573,16 +573,16 @@ def compute_cluster(
             if not feats:
                 continue
             ids: list[int] = []
-            explanations: dict[int, str] = {}
+            row_explanations: dict[int, str] = {}
             for f in feats:
                 if isinstance(f, dict) and "feature_id" in f:
                     fid = int(f["feature_id"])
                     ids.append(fid)
                     expl = f.get("description") or f.get("explanation") or ""
                     if expl:
-                        explanations[fid] = str(expl)
+                        row_explanations[fid] = str(expl)
             if ids:
-                rows.append((ann.failure_category, ids, explanations))
+                rows.append((ann.failure_category, ids, row_explanations))
 
     if category:
         in_rows = [r for r in rows if r[0] == category]
