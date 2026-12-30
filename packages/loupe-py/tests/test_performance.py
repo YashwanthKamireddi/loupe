@@ -30,9 +30,13 @@ def test_record_step_overhead_under_100us(tmp_path: Path) -> None:
         for i in range(iterations):
             record_step("thought", "step", outputs={"i": i})
 
-    started = time.perf_counter()
-    bench()
-    elapsed = time.perf_counter() - started
+    # Best of 5: other jobs on a shared CI machine can only add time, so the
+    # fastest run is the closest to the real cost. A real regression slows all 5.
+    elapsed = float("inf")
+    for _ in range(5):
+        started = time.perf_counter()
+        bench()
+        elapsed = min(elapsed, time.perf_counter() - started)
 
     # Cost includes 1000 record_step calls + 1 disk write at the end.
     per_step_us = (elapsed * 1_000_000) / iterations
@@ -75,11 +79,13 @@ def test_no_active_trace_overhead_is_a_single_dict_get(tmp_path: Path) -> None:
     lookup + a None check.
     """
     iterations = 10_000
-    started = time.perf_counter()
-    for _ in range(iterations):
-        # No active trace — should return None immediately.
-        assert record_step("thought", "no-op") is None
-    elapsed = time.perf_counter() - started
+    elapsed = float("inf")
+    for _ in range(5):  # best of 5, for the same reason as above
+        started = time.perf_counter()
+        for _ in range(iterations):
+            # No active trace — should return None immediately.
+            assert record_step("thought", "no-op") is None
+        elapsed = min(elapsed, time.perf_counter() - started)
     per_call_us = (elapsed * 1_000_000) / iterations
     assert per_call_us < 5, (
         f"No-trace record_step averaged {per_call_us:.2f}µs (budget: 5µs)."
